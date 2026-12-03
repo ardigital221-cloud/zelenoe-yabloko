@@ -30,6 +30,7 @@ function art(type, color) {
     bottle: `<rect x="62" y="70" width="76" height="108" rx="16" fill="${color}"/><rect x="88" y="44" width="24" height="28" rx="4" fill="${d}"/><rect x="80" y="30" width="40" height="16" rx="5" fill="${cap}"/><rect x="72" y="82" width="10" height="80" rx="5" fill="${l}" opacity=".7"/>`,
     mist: `<rect x="68" y="68" width="64" height="110" rx="30" fill="${color}"/><rect x="88" y="44" width="24" height="26" rx="4" fill="${gold}"/><rect x="84" y="28" width="32" height="18" rx="6" fill="${cap}"/><rect x="116" y="34" width="14" height="6" rx="3" fill="${cap}"/><rect x="78" y="86" width="9" height="70" rx="4.5" fill="${l}" opacity=".7"/>`,
     lipstick: `<rect x="78" y="105" width="44" height="72" rx="6" fill="${cap}"/><rect x="82" y="88" width="36" height="20" rx="3" fill="${gold}"/><path d="M86 88 L86 46 Q100 26 114 40 L114 88 Z" fill="${color}"/><rect x="90" y="50" width="6" height="34" rx="3" fill="${l}" opacity=".6"/>`,
+    apple: `<path d="M100 62c-15-15-58-14-66 24-8 40 20 92 46 92 9 0 13-5 20-5s11 5 20 5c26 0 54-52 46-92-8-38-51-39-66-24z" fill="${color}"/><path d="M100 62c-15-15-58-14-66 24-4 20 1 42 10 60 4-38 24-70 56-84z" fill="${l}" opacity=".35"/><path d="M100 64c0-18 4-32 16-42" stroke="#3d6b2a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M110 40c12-20 40-22 50-8-14 16-38 18-50 8z" fill="#2e6b34"/><ellipse cx="62" cy="98" rx="9" ry="18" fill="#fff" opacity=".4" transform="rotate(18 62 98)"/>`,
     palette: `<rect x="30" y="55" width="140" height="100" rx="14" fill="${cap}"/><circle cx="65" cy="88" r="15" fill="${color}"/><circle cx="100" cy="88" r="15" fill="${d}"/><circle cx="135" cy="88" r="15" fill="${l}"/><circle cx="65" cy="124" r="15" fill="${l}"/><circle cx="100" cy="124" r="15" fill="${color}"/><circle cx="135" cy="124" r="15" fill="${d}"/>`,
   };
   return `<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="56" ry="7" fill="#000" opacity=".06"/>${shapes[type] || shapes.bottle}</svg>`;
@@ -108,11 +109,11 @@ function pageHome() {
       <h1>Уход, который<br>видно сразу</h1>
       <p>Сыворотки, кремы и декоративная косметика — только оригинальная продукция с доставкой по Казахстану.</p>
       <div><a href="#/catalog" class="btn">Перейти в каталог</a></div>
-      <div class="hero__art">${art("dropper", "#b98ab0")}</div>
+      <div class="hero__art">${art("apple", "#7cc04f")}</div>
     </div>
     <div class="hero__side">
-      <a href="#/catalog?sale=1" class="promo" style="background:#f7e1cf"><b>Скидки до −25%</b><span>на хиты ухода и макияжа</span></a>
-      <a href="#/catalog?cat=korea" class="promo" style="background:#dfe9f7"><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
+      <a href="#/catalog?sale=1" class="promo" style="background:#fde6d9"><b>Скидки до −25%</b><span>на хиты ухода и макияжа</span></a>
+      <a href="#/catalog?cat=korea" class="promo" style="background:#e2f1e4"><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
     </div>
   </section>
 

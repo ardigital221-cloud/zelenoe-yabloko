@@ -4,12 +4,12 @@ const STORE_TAGLINE = "beauty store";
 const STORE_ADDRESS = "г. Павлодар, ул. Сатпаева, 37";
 
 const CATEGORIES = [
-  { id: "face",   name: "Уход за лицом",    color: "#f6d9d2" },
-  { id: "makeup", name: "Макияж",           color: "#f3c9d6" },
-  { id: "body",   name: "Уход за телом",    color: "#e6dcf3" },
-  { id: "hair",   name: "Волосы",           color: "#d9e8e1" },
-  { id: "spf",    name: "Солнцезащита",     color: "#fbe7c4" },
-  { id: "korea",  name: "Корейская косметика", color: "#dfe9f7" },
+  { id: "face",   name: "Уход за лицом",    color: "#e4f1d6" },
+  { id: "makeup", name: "Макияж",           color: "#fbe3d8" },
+  { id: "body",   name: "Уход за телом",    color: "#eef2d2" },
+  { id: "hair",   name: "Волосы",           color: "#d8ece2" },
+  { id: "spf",    name: "Солнцезащита",     color: "#fbefc6" },
+  { id: "korea",  name: "Корейская косметика", color: "#dcefe9" },
 ];
 
 const PRODUCTS = [
