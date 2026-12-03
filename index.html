@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <div class="topbar" id="topbar">Бесплатная доставка по Казахстану от 15 000 ₸ · Подарок к каждому заказу</div>
@@ -24,6 +24,7 @@
         <button type="submit" aria-label="Найти"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
       </form>
       <nav class="header__actions">
+        <a href="#/profile" class="icon-btn" aria-label="Профиль" id="profileBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span class="badge badge--ok" id="profileOk" hidden>✓</span></a>
         <a href="#/favorites" class="icon-btn" aria-label="Избранное"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3.5A5 5 0 0 1 21 11c-2 4.6-9 9-9 9z"/></svg><span class="badge" id="favCount" hidden></span></a>
         <a href="#/cart" class="icon-btn" aria-label="Корзина"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 12H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="badge" id="cartCount" hidden></span></a>
       </nav>
@@ -45,18 +46,11 @@
         <a href="#/info/delivery">Доставка и оплата</a>
         <a href="#/info/returns">Возврат</a>
         <a href="#/info/contacts">Контакты</a>
+        <a href="#/profile">Мой профиль</a>
       </div>
       <div>
         <h4>Каталог</h4>
         <div id="footCats"></div>
-      </div>
-      <div>
-        <h4>Подписка</h4>
-        <p class="muted">Новости о новинках и скидках.</p>
-        <form class="subscribe" id="subscribeForm">
-          <input type="email" placeholder="E-mail" required aria-label="E-mail">
-          <button class="btn btn--small btn--lime">OK</button>
-        </form>
       </div>
     </div>
     <div class="container footer__bottom muted">© <span id="year"></span> Зелёное Яблоко beauty. Фото товаров — Unsplash (временные).</div>
@@ -64,9 +58,10 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sv" id="sv" hidden></div>
+  <div class="modal" id="modal" hidden></div>
 
-  <script src="config.js?v=10" defer></script>
-  <script src="products.js?v=10" defer></script>
-  <script src="app.js?v=10" defer></script>
+  <script src="config.js?v=12" defer></script>
+  <script src="products.js?v=12" defer></script>
+  <script src="app.js?v=12" defer></script>
 </body>
 </html>

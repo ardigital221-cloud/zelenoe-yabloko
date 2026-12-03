@@ -14,6 +14,24 @@ const store = {
 };
 let cart = store.get("cart", {});      // { id: qty }
 let favs = store.get("favs", []);      // [id]
+let profile = store.get("profile", null); // { name, phone, email, city, address } — хранится только в браузере покупателя
+const CITIES = ["Павлодар", "Экибастуз", "Астана", "Алматы", "Караганда", "Шымкент", "Другой город"];
+const digits = (v) => String(v || "").replace(/\D/g, "");
+const hasProfile = () => !!(profile && profile.name && digits(profile.phone).length === 11);
+function formatPhone(v) {
+  let d = digits(v);
+  if (!d) return "";
+  if (d[0] === "8") d = "7" + d.slice(1);
+  if (d[0] !== "7") d = "7" + d;
+  d = d.slice(0, 11);
+  const p = [d.slice(1, 4), d.slice(4, 7), d.slice(7, 9), d.slice(9, 11)];
+  let out = "+7";
+  if (p[0]) out += " (" + p[0] + (p[0].length === 3 ? ")" : "");
+  if (p[1]) out += " " + p[1];
+  if (p[2]) out += "-" + p[2];
+  if (p[3]) out += "-" + p[3];
+  return out;
+}
 
 /* ---------- images & logo ---------- */
 const IMG_W = [160, 240, 320, 480, 640, 800, 1000, 1200];
@@ -71,6 +89,7 @@ function updateBadges() {
   const cc = $("#cartCount"), fc = $("#favCount");
   cc.textContent = count; cc.hidden = !count;
   fc.textContent = favs.length; fc.hidden = !favs.length;
+  $("#profileOk").hidden = !hasProfile();
 }
 function addToCart(id, qty = 1) {
   cart[id] = (cart[id] || 0) + qty;
@@ -317,6 +336,98 @@ const viewer3d = {
   spin360() { this.spin = { t: performance.now(), from: this.angle }; },
 };
 
+function profileFields(pr = {}) {
+  return `
+    <div class="form__row">
+      <label class="field">Имя *<input name="name" required autocomplete="given-name" value="${esc(pr.name || "")}" placeholder="Как к вам обращаться"></label>
+      <label class="field">Телефон *<input name="phone" type="tel" required inputmode="tel" autocomplete="tel" value="${esc(pr.phone || "")}" placeholder="+7 (___) ___-__-__"></label>
+    </div>
+    <label class="field">E-mail<input name="email" type="email" autocomplete="email" value="${esc(pr.email || "")}" placeholder="для чека, необязательно"></label>
+    <div class="form__row">
+      <label class="field">Город<select name="city">${CITIES.map((c) => `<option ${(pr.city || "Павлодар") === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+      <label class="field">Адрес доставки<input name="address" autocomplete="street-address" value="${esc(pr.address || "")}" placeholder="Улица, дом, квартира"></label>
+    </div>`;
+}
+const PROFILE_NOTE = `<p class="note">🔒 Данные хранятся только в этом браузере и подставляются при оформлении заказа. Мы получим их, только когда вы отправите заказ.</p>`;
+
+function pageProfile() {
+  const pr = profile || {};
+  return `<div class="crumbs"><a href="#/">Главная</a> / Профиль</div>
+  <div class="profile">
+    <h1>${hasProfile() ? `Здравствуйте, ${esc(pr.name)}!` : "Мой профиль"}</h1>
+    <p class="muted">${hasProfile() ? "Здесь можно изменить ваши данные." : "Заполните данные, чтобы добавлять товары в корзину и быстро оформлять заказы."}</p>
+    <form class="panel form" id="profileForm" novalidate>
+      ${profileFields(pr)}
+      ${PROFILE_NOTE}
+      <div class="profile__actions">
+        <button class="btn" type="submit">Сохранить</button>
+        ${hasProfile() ? `<button class="btn btn--ghost" type="button" data-profile-clear>Удалить данные</button>` : ""}
+      </div>
+    </form>
+  </div>`;
+}
+
+let pendingAction = null;
+function withProfile(action) {
+  if (!REQUIRE_PROFILE_FOR_CART || hasProfile()) return action();
+  pendingAction = action;
+  openProfileModal();
+}
+function openProfileModal() {
+  const m = $("#modal");
+  m.innerHTML = `
+    <div class="modal__box" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal__close" data-modal-close aria-label="Закрыть">✕</button>
+      <h2 id="modalTitle">Заполните профиль</h2>
+      <p class="muted">Чтобы добавлять товары в корзину, укажите имя и телефон. Это займёт полминуты.</p>
+      <form class="form" id="profileForm" data-in-modal novalidate>
+        ${profileFields(profile || {})}
+        ${PROFILE_NOTE}
+        <button class="btn btn--block" type="submit">Сохранить и добавить в корзину</button>
+      </form>
+    </div>`;
+  m.hidden = false;
+  document.body.classList.add("lock");
+  setTimeout(() => m.querySelector("input[name=name]").focus(), 50);
+}
+function closeModal() {
+  const m = $("#modal");
+  if (m.hidden) return;
+  m.hidden = true; m.innerHTML = "";
+  document.body.classList.remove("lock");
+  pendingAction = null;
+}
+function saveProfileFrom(f) {
+  const data = {
+    name: f.name.value.trim(), phone: formatPhone(f.phone.value), email: f.email.value.trim(),
+    city: f.city.value, address: f.address.value.trim(),
+  };
+  const errors = [];
+  if (!data.name) errors.push([f.name, "Укажите имя"]);
+  if (digits(data.phone).length !== 11) errors.push([f.phone, "Телефон: +7 и 10 цифр"]);
+  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) errors.push([f.email, "Проверьте e-mail"]);
+  f.querySelectorAll("input").forEach((i) => i.classList.remove("invalid"));
+  if (errors.length) {
+    errors.forEach(([i]) => i.classList.add("invalid"));
+    errors[0][0].focus();
+    toast(errors[0][1]);
+    return;
+  }
+  profile = data;
+  store.set("profile", profile);
+  updateBadges();
+  if (f.hasAttribute("data-in-modal")) {
+    const act = pendingAction;
+    pendingAction = null;
+    closeModal();
+    toast("Профиль сохранён");
+    if (act) setTimeout(act, 150);
+  } else {
+    toast("Профиль сохранён");
+    render();
+  }
+}
+
 function pageFavorites() {
   const list = favs.map(byId).filter(Boolean);
   return `<div class="crumbs"><a href="#/">Главная</a> / Избранное</div><h1>Избранное</h1>
@@ -367,15 +478,17 @@ function pageCart() {
 function pageCheckout() {
   const t = cartTotals();
   if (!t.items.length) { location.hash = "#/cart"; return ""; }
+  const pr = profile || {};
   return `<div class="crumbs"><a href="#/">Главная</a> / <a href="#/cart">Корзина</a> / Оформление</div><h1>Оформление заказа</h1>
+  ${hasProfile() ? `<p class="muted">Данные подставлены из <a class="link" href="#/profile">профиля</a> — проверьте их.</p>` : ""}
   <form class="cart" id="checkoutForm" novalidate>
     <div>
       <div class="panel"><h3>1. Контакты</h3><div class="form">
         <div class="form__row">
-          <label class="field">Имя<input name="name" required autocomplete="given-name"></label>
-          <label class="field">Телефон<input name="phone" type="tel" required placeholder="+7 (___) ___-__-__" autocomplete="tel"></label>
+          <label class="field">Имя<input name="name" required autocomplete="given-name" value="${esc(pr.name || "")}"></label>
+          <label class="field">Телефон<input name="phone" type="tel" required placeholder="+7 (___) ___-__-__" autocomplete="tel" value="${esc(pr.phone || "")}"></label>
         </div>
-        <label class="field">E-mail (для чека)<input name="email" type="email" autocomplete="email"></label>
+        <label class="field">E-mail (для чека)<input name="email" type="email" autocomplete="email" value="${esc(pr.email || "")}"></label>
         <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
       </div></div>
       <div class="panel"><h3>2. Доставка</h3><div class="form">
@@ -385,8 +498,8 @@ function pageCheckout() {
           <label><input type="radio" name="delivery" value="kazpost"><span>Казпочта<small>2–5 дней по Казахстану</small></span></label>
         </div>
         <div class="form__row">
-          <label class="field">Город<select name="city"><option>Павлодар</option><option>Экибастуз</option><option>Астана</option><option>Алматы</option><option>Караганда</option><option>Шымкент</option><option>Другой город</option></select></label>
-          <label class="field">Адрес<input name="address" placeholder="Улица, дом, квартира" autocomplete="street-address"></label>
+          <label class="field">Город<select name="city">${CITIES.map((c) => `<option ${pr.city === c ? "selected" : ""}>${c}</option>`).join("")}</select></label>
+          <label class="field">Адрес<input name="address" placeholder="Улица, дом, квартира" autocomplete="street-address" value="${esc(pr.address || "")}"></label>
         </div>
         <label class="field">Комментарий<textarea name="comment" rows="2"></textarea></label>
       </div></div>
@@ -442,6 +555,7 @@ function render() {
     favorites: pageFavorites,
     cart: pageCart,
     checkout: pageCheckout,
+    profile: pageProfile,
     success: () => pageSuccess(arg),
     info: () => pageInfo(arg),
   }[page];
@@ -500,8 +614,12 @@ document.addEventListener("click", (e) => {
     document.querySelectorAll(".viewer__face img").forEach((im) => { im.src = photo(t.dataset.shot, 480); im.srcset = IMG_W.map((w) => `${photo(t.dataset.shot, w)} ${w}w`).join(", "); });
     viewer3d.spin360();
   }
-  else if (t.dataset.add) { addToCart(Number(t.dataset.add)); t.textContent = "В корзине ✓"; t.classList.add("added"); }
-  else if (t.dataset.addQty) { addToCart(Number(t.dataset.addQty), Number($("#qty").textContent)); }
+  else if (t.dataset.add) { withProfile(() => { addToCart(Number(t.dataset.add)); t.textContent = "В корзине ✓"; t.classList.add("added"); }); }
+  else if (t.dataset.addQty) { const q = Number($("#qty").textContent); withProfile(() => addToCart(Number(t.dataset.addQty), q)); }
+  else if (t.hasAttribute("data-modal-close")) { closeModal(); }
+  else if (t.hasAttribute("data-profile-clear")) {
+    if (confirm("Удалить данные профиля с этого устройства?")) { profile = null; store.set("profile", null); updateBadges(); render(); toast("Данные профиля удалены"); }
+  }
   else if (t.dataset.qty) { const q = $("#qty"); q.textContent = Math.max(1, Math.min(20, Number(q.textContent) + Number(t.dataset.qty))); }
   else if (t.dataset.fav) { e.preventDefault(); toggleFav(t.dataset.fav); render(); }
   else if (t.dataset.cartQty) {
@@ -526,8 +644,9 @@ document.addEventListener("submit", (e) => {
     e.preventDefault();
     const q = $("#searchInput").value.trim();
     location.hash = "#/catalog" + (q ? "?q=" + encodeURIComponent(q) : "");
-  } else if (e.target.id === "subscribeForm") {
-    e.preventDefault(); e.target.reset(); toast("Спасибо! Промокод придёт на почту (демо)");
+  } else if (e.target.id === "profileForm") {
+    e.preventDefault();
+    saveProfileFrom(e.target);
   } else if (e.target.id === "checkoutForm") {
     e.preventDefault();
     const f = e.target;
@@ -684,7 +803,16 @@ $("#sv").addEventListener("click", (e) => {
   else if (b.dataset.sv === "go") { closeStory(); }
   else if (b.classList.contains("sv__arrow")) storyStep(b.dataset.sv === "prev" ? -1 : 1);
 });
+document.addEventListener("input", (e) => {
+  if (e.target.name === "phone") {
+    const el = e.target, atEnd = el.selectionStart === el.value.length;
+    el.value = formatPhone(el.value);
+    if (atEnd) el.setSelectionRange(el.value.length, el.value.length);
+  }
+});
+$("#modal").addEventListener("pointerdown", (e) => { if (e.target.id === "modal") closeModal(); });
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#modal").hidden) return closeModal();
   if ($("#sv").hidden) return;
   if (e.key === "Escape") closeStory();
   else if (e.key === "ArrowRight") storyStep(1);
