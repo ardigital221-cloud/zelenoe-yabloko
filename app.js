@@ -15,27 +15,12 @@ const store = {
 let cart = store.get("cart", {});      // { id: qty }
 let favs = store.get("favs", []);      // [id]
 
-/* ---------- product art (SVG-заглушки вместо фото) ---------- */
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  const c = (v) => Math.max(0, Math.min(255, v + amt));
-  return "#" + ((c(n >> 16) << 16) | (c((n >> 8) & 255) << 8) | c(n & 255)).toString(16).padStart(6, "0");
+/* ---------- images & logo ---------- */
+function img(id, w, alt = "", cls = "", eager = false) {
+  return `<img src="${photo(id, w)}" srcset="${photo(id, w)} 1x, ${photo(id, w * 2)} 2x" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
-function art(type, color) {
-  const d = shade(color, -45), l = shade(color, 40), cap = "#2a2226", gold = "#c9a46a";
-  const shapes = {
-    dropper: `<rect x="70" y="80" width="60" height="95" rx="14" fill="${color}"/><rect x="78" y="88" width="10" height="70" rx="5" fill="${l}" opacity=".7"/><rect x="85" y="58" width="30" height="24" rx="4" fill="${gold}"/><ellipse cx="100" cy="42" rx="14" ry="20" fill="${cap}"/>`,
-    jar: `<rect x="45" y="95" width="110" height="70" rx="18" fill="${color}"/><rect x="40" y="72" width="120" height="30" rx="10" fill="${d}"/><rect x="55" y="110" width="12" height="40" rx="6" fill="${l}" opacity=".7"/>`,
-    tube: `<path d="M72 40 L128 40 L120 150 L80 150 Z" fill="${color}"/><rect x="78" y="150" width="44" height="26" rx="6" fill="${d}"/><rect x="70" y="34" width="60" height="10" rx="3" fill="${d}"/><rect x="84" y="56" width="8" height="70" rx="4" fill="${l}" opacity=".7"/>`,
-    bottle: `<rect x="62" y="70" width="76" height="108" rx="16" fill="${color}"/><rect x="88" y="44" width="24" height="28" rx="4" fill="${d}"/><rect x="80" y="30" width="40" height="16" rx="5" fill="${cap}"/><rect x="72" y="82" width="10" height="80" rx="5" fill="${l}" opacity=".7"/>`,
-    mist: `<rect x="68" y="68" width="64" height="110" rx="30" fill="${color}"/><rect x="88" y="44" width="24" height="26" rx="4" fill="${gold}"/><rect x="84" y="28" width="32" height="18" rx="6" fill="${cap}"/><rect x="116" y="34" width="14" height="6" rx="3" fill="${cap}"/><rect x="78" y="86" width="9" height="70" rx="4.5" fill="${l}" opacity=".7"/>`,
-    lipstick: `<rect x="78" y="105" width="44" height="72" rx="6" fill="${cap}"/><rect x="82" y="88" width="36" height="20" rx="3" fill="${gold}"/><path d="M86 88 L86 46 Q100 26 114 40 L114 88 Z" fill="${color}"/><rect x="90" y="50" width="6" height="34" rx="3" fill="${l}" opacity=".6"/>`,
-    apple: `<path d="M100 62c-15-15-58-14-66 24-8 40 20 92 46 92 9 0 13-5 20-5s11 5 20 5c26 0 54-52 46-92-8-38-51-39-66-24z" fill="${color}"/><path d="M100 62c-15-15-58-14-66 24-4 20 1 42 10 60 4-38 24-70 56-84z" fill="${l}" opacity=".35"/><path d="M100 64c0-18 4-32 16-42" stroke="#3d6b2a" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M110 40c12-20 40-22 50-8-14 16-38 18-50 8z" fill="#2e6b34"/><ellipse cx="62" cy="98" rx="9" ry="18" fill="#fff" opacity=".4" transform="rotate(18 62 98)"/>`,
-    palette: `<rect x="30" y="55" width="140" height="100" rx="14" fill="${cap}"/><circle cx="65" cy="88" r="15" fill="${color}"/><circle cx="100" cy="88" r="15" fill="${d}"/><circle cx="135" cy="88" r="15" fill="${l}"/><circle cx="65" cy="124" r="15" fill="${l}"/><circle cx="100" cy="124" r="15" fill="${color}"/><circle cx="135" cy="124" r="15" fill="${d}"/>`,
-  };
-  return `<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="182" rx="56" ry="7" fill="#000" opacity=".06"/>${shapes[type] || shapes.bottle}</svg>`;
-}
-const tint = (p) => shade(p.color, 70);
+const APPLE_PATHS = `<path class="apple-body" d="M32 24C26 18 9 16 7 32 5 47 15 66 24 66c4 0 5-2 8-2s4 2 8 2c9 0 19-19 17-34-2-16-19-14-25-8z"/><path d="M32 24c0-7 2-12 6-15"/><path d="M37 14c3-7 11-9 17-7-3 8-11 10-17 7z"/>`;
+const LOGO_HTML = `<svg class="logo__apple" viewBox="0 0 64 72" aria-hidden="true">${APPLE_PATHS}</svg><span class="logo__text"><span class="logo__name">${STORE_NAME}</span><span class="logo__sub">BEAUTY</span></span>`;
 
 /* ---------- shared UI ---------- */
 function toast(msg) {
@@ -45,7 +30,6 @@ function toast(msg) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
 }
-function stars(r) { return `<span>★</span> ${r.toFixed(1)}`; }
 function priceHtml(p) {
   return `<div class="price ${p.old ? "price--sale" : ""}"><b>${fmt(p.price)}</b>${p.old ? `<s>${fmt(p.old)}</s>` : ""}</div>`;
 }
@@ -58,13 +42,13 @@ function tagsHtml(p) {
 }
 function card(p) {
   const fav = favs.includes(p.id);
-  return `<article class="card">
+  return `<article class="card reveal">
     ${tagsHtml(p)}
     <button class="fav ${fav ? "on" : ""}" data-fav="${p.id}" aria-label="В избранное">${fav ? "♥" : "♡"}</button>
-    <a href="#/product/${p.id}" class="card__img" style="background:${tint(p)}">${art(p.type, p.color)}</a>
+    <a href="#/product/${p.id}" class="card__img">${img(p.img, 400, p.name)}${p.alt ? img(p.alt, 400, "", "alt") : ""}</a>
     <div class="card__brand">${esc(p.brand)}</div>
     <a href="#/product/${p.id}" class="card__name">${esc(p.name)}</a>
-    <div class="card__rating">${stars(p.rating)} · ${p.reviews} отзывов</div>
+    <div class="card__vol">${esc(p.volume)}</div>
     ${priceHtml(p)}
     <button class="btn btn--small" data-add="${p.id}">${cart[p.id] ? "В корзине ✓" : "В корзину"}</button>
   </article>`;
@@ -79,6 +63,7 @@ function addToCart(id, qty = 1) {
   cart[id] = (cart[id] || 0) + qty;
   store.set("cart", cart);
   updateBadges();
+  const b = $("#cartCount"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
   toast(`Добавлено в корзину: ${byId(id).name}`);
 }
 function toggleFav(id) {
@@ -101,28 +86,37 @@ function cartTotals(delivery) {
 function pageHome() {
   const hits = PRODUCTS.filter((p) => p.tags.includes("hit")).slice(0, 8);
   const news = PRODUCTS.filter((p) => p.tags.includes("new")).slice(0, 4);
-  const firstOf = (cat) => PRODUCTS.find((p) => p.cat === cat);
+  const seen = store.get("seenStories", []);
   return `
+  <section class="stories" aria-label="Истории">${STORIES.map((st, i) => `
+    <button class="story ${seen.includes(st.id) ? "seen" : ""}" data-story="${i}">
+      <span class="story__ring">${img(st.cover, 160, "")}</span>${esc(st.title)}
+    </button>`).join("")}
+  </section>
+
   <section class="hero">
     <div class="hero__main">
       <div class="hero__eyebrow">Зимняя коллекция</div>
-      <h1>Уход, который<br>видно сразу</h1>
-      <p>Сыворотки, кремы и декоративная косметика — только оригинальная продукция с доставкой по Казахстану.</p>
-      <div><a href="#/catalog" class="btn">Перейти в каталог</a></div>
-      <div class="hero__art">${art("apple", "#7cc04f")}</div>
+      <h1>Уход, который <span>видно</span> сразу</h1>
+      <p>Сыворотки, кремы и декоративная косметика с доставкой по Павлодару и всему Казахстану.</p>
+      <div><a href="#/catalog" class="btn btn--lime">Перейти в каталог</a></div>
+      <div class="hero__art" aria-hidden="true"><svg viewBox="-6 -6 76 84">${APPLE_PATHS}<g class="dots"><circle cx="60" cy="40" r="2"/><circle cx="2" cy="12" r="1.6"/><circle cx="56" cy="70" r="1.4"/></g></svg></div>
     </div>
     <div class="hero__side">
-      <a href="#/catalog?sale=1" class="promo" style="background:#fde6d9"><b>Скидки до −25%</b><span>на хиты ухода и макияжа</span></a>
-      <a href="#/catalog?cat=korea" class="promo" style="background:#e2f1e4"><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
+      <a href="#/catalog?sale=1" class="promo">${img(PH.makeupFlat, 700, "", "", true)}<em>до −25%</em><b>Скидки на хиты</b><span>уход и макияж</span></a>
+      <a href="#/catalog?cat=korea" class="promo">${img(PH.avocadoMask, 700, "", "", true)}<em>K-beauty</em><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
     </div>
   </section>
 
+  <div class="perks-row">
+    <div class="perk"><i>🚚</i><div><b>Доставка по Казахстану</b><span class="muted">бесплатно от 15 000 ₸</span></div></div>
+    <div class="perk"><i>📍</i><div><b>Самовывоз в Павлодаре</b><span class="muted">${esc(STORE_ADDRESS.replace("г. Павлодар, ", ""))}</span></div></div>
+    <div class="perk"><i>🎁</i><div><b>Пробник в подарок</b><span class="muted">к каждому заказу</span></div></div>
+  </div>
+
   <section class="section">
     <div class="section__head"><h2>Категории</h2><a class="link" href="#/catalog">Весь каталог →</a></div>
-    <div class="cats">${CATEGORIES.map((c) => {
-      const p = firstOf(c.id);
-      return `<a class="cat" href="#/catalog?cat=${c.id}" style="background:${c.color}">${art(p.type, p.color)}<b>${c.name}</b></a>`;
-    }).join("")}</div>
+    <div class="cats">${CATEGORIES.map((c) => `<a class="cat reveal" href="#/catalog?cat=${c.id}">${img(c.img, 400, "")}<b>${c.name}</b></a>`).join("")}</div>
   </section>
 
   <section class="section">
@@ -151,13 +145,12 @@ function pageCatalog(params) {
     (!brands.length || brands.includes(p.brand)) &&
     (!min || p.price >= min) &&
     (!max || p.price <= max) &&
-    (!q || (p.name + " " + p.brand + " " + catName(p.cat)).toLowerCase().includes(q.toLowerCase()))
+    (!q || (p.name + " " + p.brand + " " + catName(p.cat) + " " + p.desc).toLowerCase().includes(q.toLowerCase()))
   );
   const sorters = {
-    popular: (a, b) => b.reviews - a.reviews,
+    popular: (a, b) => b.pop - a.pop,
     cheap: (a, b) => a.price - b.price,
     expensive: (a, b) => b.price - a.price,
-    rating: (a, b) => b.rating - a.rating,
     new: (a, b) => b.tags.includes("new") - a.tags.includes("new") || b.id - a.id,
   };
   list.sort(sorters[sort] || sorters.popular);
@@ -187,7 +180,6 @@ function pageCatalog(params) {
         <span class="muted">${list.length} ${plural(list.length, "товар", "товара", "товаров")}</span>
         <select id="sort" aria-label="Сортировка">
           <option value="popular">Популярные</option>
-          <option value="rating">По рейтингу</option>
           <option value="cheap">Сначала дешевле</option>
           <option value="expensive">Сначала дороже</option>
           <option value="new">Новинки</option>
@@ -210,32 +202,107 @@ function pageProduct(id) {
   if (!p) return pageNotFound();
   const related = PRODUCTS.filter((x) => x.cat === p.cat && x.id !== p.id).slice(0, 4);
   const fav = favs.includes(p.id);
+  const shots = [p.img, p.alt].filter(Boolean);
   return `
   <div class="crumbs"><a href="#/">Главная</a> / <a href="#/catalog?cat=${p.cat}">${catName(p.cat)}</a> / ${esc(p.brand)}</div>
   <div class="pdp">
-    <div class="pdp__img" style="background:${tint(p)}">${art(p.type, p.color)}</div>
+    <div class="pdp__gallery">
+      <div class="viewer" id="viewer" aria-label="Фото товара, можно повернуть">
+        <span class="viewer__badge">3D-просмотр</span>
+        <div class="viewer__stage"><div class="viewer__turn" id="turn">
+          <div class="viewer__face">${img(p.img, 900, p.name, "", true)}</div>
+          <div class="viewer__face viewer__face--back">${img(p.img, 900, "", "", true)}</div>
+        </div></div>
+        <div class="viewer__floor"></div>
+        <div class="viewer__bar"><span class="viewer__hint">↔ Потяните, чтобы повернуть</span><button class="viewer__spin" data-spin>⟳ 360°</button></div>
+      </div>
+      ${shots.length > 1 ? `<div class="thumbs">${shots.map((sh, i) => `<button class="${i ? "" : "on"}" data-shot="${sh}" aria-label="Фото ${i + 1}">${img(sh, 160, "")}</button>`).join("")}</div>` : ""}
+    </div>
     <div>
       <div class="pdp__brand">${esc(p.brand)}</div>
       <h1>${esc(p.name)}</h1>
-      <div class="pdp__meta"><span class="card__rating">${stars(p.rating)} · ${p.reviews} отзывов</span><span>Объём: ${p.volume}</span><span>Арт. ${String(p.id).padStart(6, "0")}</span></div>
+      <div class="pdp__meta"><span>Объём: ${esc(p.volume)}</span><span>Арт. ${String(p.id).padStart(6, "0")}</span></div>
       ${priceHtml(p)}
+      <div class="chips">${p.feats.map((f) => `<span class="chip">✓ ${esc(f)}</span>`).join("")}</div>
+      ${p.skin && p.skin !== "—" ? `<p class="pdp__skin"><b>Подходит:</b> ${esc(p.skin)}</p>` : ""}
       <div class="pdp__buy">
         <div class="qty"><button data-qty="-1" aria-label="Меньше">−</button><span id="qty">1</span><button data-qty="1" aria-label="Больше">+</button></div>
         <button class="btn" data-add-qty="${p.id}">В корзину</button>
         <button class="btn btn--ghost" data-fav="${p.id}">${fav ? "♥ В избранном" : "♡ В избранное"}</button>
       </div>
       <div class="perks">
-        <div>🚚 Курьером по Павлодару, по Казахстану — Казпочтой 2–5 дней. Самовывоз: ${STORE_ADDRESS}</div>
-        <div>✅ Только оригинальная продукция от официальных поставщиков</div>
+        <div>🚚 Курьером по Павлодару, по Казахстану — Казпочтой 2–5 дней</div>
+        <div>📍 Самовывоз: ${esc(STORE_ADDRESS)}</div>
         <div>🎁 Пробник в подарок к каждому заказу</div>
       </div>
-      <details open><summary>Описание</summary><p>${DEFAULT_DESC}</p></details>
-      <details><summary>Способ применения</summary><p>${DEFAULT_USE}</p></details>
-      <details><summary>Состав</summary><p>Состав будет указан после загрузки реального ассортимента.</p></details>
+      <div class="tabs" id="tabs">
+        <div class="tabs__head" role="tablist">
+          <button class="on" data-tab="desc" role="tab">Описание</button>
+          <button data-tab="use" role="tab">Применение</button>
+          <button data-tab="ingr" role="tab">Состав</button>
+        </div>
+        <div class="tabs__body" id="tabBody"><p>${esc(p.desc)}</p></div>
+      </div>
     </div>
   </div>
   ${related.length ? `<section class="section"><div class="section__head"><h2>Похожие товары</h2></div><div class="grid">${related.map(card).join("")}</div></section>` : ""}`;
 }
+const TAB_TEXT = { desc: (p) => p.desc, use: (p) => p.use, ingr: (p) => "Ключевые компоненты: " + p.ingr };
+
+/* ---------- 3D-просмотр товара ---------- */
+const viewer3d = {
+  raf: 0, angle: 0, drag: null, spin: null, t0: 0,
+  start() {
+    cancelAnimationFrame(this.raf);
+    const v = $("#viewer"), turn = $("#turn");
+    if (!v || !turn) return;
+    this.angle = 0; this.drag = null; this.spin = null; this.t0 = performance.now();
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const tick = (now) => {
+      if (!document.body.contains(turn)) return;
+      let a;
+      if (this.spin) {
+        const k = Math.min(1, (now - this.spin.t) / 1600);
+        const e = 1 - Math.pow(1 - k, 3);
+        a = this.spin.from + 360 * e;
+        if (k >= 1) { this.angle = this.spin.from; this.spin = null; }
+      } else if (this.drag) {
+        a = this.angle;
+      } else {
+        const idle = reduce ? 0 : Math.sin((now - this.t0) / 1400) * 24;
+        this.angle += (idle - this.angle) * 0.06;  // плавный возврат к покачиванию
+        a = this.angle;
+      }
+      const bob = reduce ? 0 : Math.sin(now / 900) * 5;
+      turn.style.transform = `translateY(${bob}px) rotateY(${a}deg)`;
+      const rad = (a * Math.PI) / 180;
+      v.style.setProperty("--sheen", `${(-a % 360) * 0.9 - 10}%`);
+      v.style.setProperty("--floor", (0.55 + 0.45 * Math.abs(Math.cos(rad))).toFixed(3));
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+
+    v.onpointerdown = (e) => {
+      if (e.target.closest("button")) return;
+      this.spin = null;
+      this.drag = { x: e.clientX, a: this.angle };
+      v.classList.add("dragging");
+      v.setPointerCapture(e.pointerId);
+    };
+    v.onpointermove = (e) => {
+      if (!this.drag) return;
+      this.angle = this.drag.a + (e.clientX - this.drag.x) * 0.6;
+    };
+    v.onpointerup = v.onpointercancel = () => {
+      if (!this.drag) return;
+      this.drag = null;
+      v.classList.remove("dragging");
+      this.angle = ((this.angle % 360) + 540) % 360 - 180; // ближайший путь назад
+      this.t0 = performance.now() - Math.asin(Math.max(-1, Math.min(1, this.angle / 24))) * 1400;
+    };
+  },
+  spin360() { this.spin = { t: performance.now(), from: this.angle }; },
+};
 
 function pageFavorites() {
   const list = favs.map(byId).filter(Boolean);
@@ -267,7 +334,7 @@ function pageCart() {
   <div class="cart">
     <div>${t.items.map(({ p, qty }) => `
       <div class="cart__item">
-        <a href="#/product/${p.id}" class="card__img" style="background:${tint(p)}">${art(p.type, p.color)}</a>
+        <a href="#/product/${p.id}" class="card__img">${img(p.img, 200, p.name)}</a>
         <div>
           <div class="card__brand">${esc(p.brand)}</div>
           <a href="#/product/${p.id}">${esc(p.name)}</a>
@@ -369,6 +436,8 @@ function render() {
   const sort = $("#sort");
   if (sort) sort.value = params.get("sort") || "popular";
   $("#searchInput").value = page === "catalog" ? params.get("q") || "" : "";
+  if (page === "product") viewer3d.start(); else cancelAnimationFrame(viewer3d.raf);
+  observeReveal();
   document.querySelectorAll("#catnavRow a").forEach((a) => a.classList.toggle("active", page === "catalog" && a.dataset.cat === (params.get("cat") || "") && !params.get("sale") && a.dataset.cat !== undefined));
   updateBadges();
 }
@@ -405,7 +474,20 @@ function applyFilters() {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button, a");
   if (!t) return;
-  if (t.dataset.add) { addToCart(Number(t.dataset.add)); t.textContent = "В корзине ✓"; }
+  if (t.dataset.story) { openStory(Number(t.dataset.story)); }
+  else if (t.dataset.spin !== undefined && t.hasAttribute("data-spin")) { viewer3d.spin360(); }
+  else if (t.dataset.tab) {
+    const p = byId(parseHash().parts[1]);
+    document.querySelectorAll("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b === t));
+    const body = $("#tabBody"); body.innerHTML = `<p>${esc(TAB_TEXT[t.dataset.tab](p))}</p>`;
+    body.style.animation = "none"; void body.offsetWidth; body.style.animation = "";
+  }
+  else if (t.dataset.shot) {
+    document.querySelectorAll(".thumbs button").forEach((b) => b.classList.toggle("on", b === t));
+    document.querySelectorAll(".viewer__face img").forEach((im) => { im.src = photo(t.dataset.shot, 900); im.srcset = `${photo(t.dataset.shot, 900)} 1x, ${photo(t.dataset.shot, 1800)} 2x`; });
+    viewer3d.spin360();
+  }
+  else if (t.dataset.add) { addToCart(Number(t.dataset.add)); t.textContent = "В корзине ✓"; t.classList.add("added"); }
   else if (t.dataset.addQty) { addToCart(Number(t.dataset.addQty), Number($("#qty").textContent)); }
   else if (t.dataset.qty) { const q = $("#qty"); q.textContent = Math.max(1, Math.min(20, Number(q.textContent) + Number(t.dataset.qty))); }
   else if (t.dataset.fav) { e.preventDefault(); toggleFav(t.dataset.fav); render(); }
@@ -483,19 +565,128 @@ async function sendOrder(f) {
   }
 }
 
+/* ---------- появление при прокрутке ---------- */
+const revealIO = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+  entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add("in"); revealIO.unobserve(en.target); } });
+}, { rootMargin: "0px 0px -40px 0px" }) : null;
+function observeReveal() {
+  document.querySelectorAll(".reveal:not(.in)").forEach((el, i) => {
+    if (!revealIO) return el.classList.add("in");
+    el.style.transitionDelay = `${(i % 4) * 60}ms`;
+    revealIO.observe(el);
+  });
+}
+
+/* ---------- истории ---------- */
+const STORY_MS = 5000;
+const sv = { si: 0, sl: 0, t: 0, elapsed: 0, paused: false, raf: 0, down: null };
+function openStory(si) {
+  sv.si = si; sv.sl = 0;
+  const el = $("#sv");
+  el.hidden = false;
+  document.body.classList.add("lock");
+  showSlide(true);
+  sv.last = performance.now();
+  cancelAnimationFrame(sv.raf);
+  sv.raf = requestAnimationFrame(storyTick);
+}
+function closeStory() {
+  cancelAnimationFrame(sv.raf);
+  $("#sv").hidden = true;
+  $("#sv").innerHTML = "";
+  document.body.classList.remove("lock");
+  if (!parseHash().parts[0]) render();   // обновить кольца «просмотрено»
+}
+function markSeen(id) {
+  const seen = store.get("seenStories", []);
+  if (!seen.includes(id)) store.set("seenStories", [...seen, id]);
+}
+function showSlide(newStory) {
+  const st = STORIES[sv.si], s = st.slides[sv.sl];
+  sv.elapsed = 0;
+  markSeen(st.id);
+  const el = $("#sv");
+  if (newStory || !el.firstChild) {
+    el.innerHTML = `
+      <button class="sv__arrow sv__arrow--prev" data-sv="prev" aria-label="Назад">‹</button>
+      <div class="sv__frame swap" role="dialog" aria-modal="true" aria-label="История: ${esc(st.title)}">
+        <div class="sv__media"></div>
+        <div class="sv__bars">${st.slides.map(() => "<i><b></b></i>").join("")}</div>
+        <div class="sv__head">${img(st.cover, 80, "")}<span>${esc(st.title)}</span><button class="sv__close" data-sv="close" aria-label="Закрыть">✕</button></div>
+        <button class="sv__nav sv__nav--prev" data-sv="prev" aria-label="Предыдущий слайд"></button>
+        <button class="sv__nav sv__nav--next" data-sv="next" aria-label="Следующий слайд"></button>
+        <div class="sv__text"></div>
+      </div>
+      <button class="sv__arrow sv__arrow--next" data-sv="next" aria-label="Вперёд">›</button>`;
+  }
+  el.querySelector(".sv__media").innerHTML = `<img src="${photo(s.img, 900)}" alt="">`;
+  el.querySelector(".sv__text").innerHTML = `<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.cta ? `<a class="btn btn--lime" href="${s.cta.href}" data-sv="go">${esc(s.cta.label)} →</a>` : ""}`;
+  el.querySelectorAll(".sv__bars b").forEach((b, i) => (b.style.width = i < sv.sl ? "100%" : "0%"));
+  const next = st.slides[sv.sl + 1] || (STORIES[sv.si + 1] && STORIES[sv.si + 1].slides[0]);
+  if (next) new Image().src = photo(next.img, 900);
+}
+function storyStep(dir) {
+  const st = STORIES[sv.si];
+  if (dir > 0) {
+    if (sv.sl < st.slides.length - 1) { sv.sl++; showSlide(false); }
+    else if (sv.si < STORIES.length - 1) { sv.si++; sv.sl = 0; showSlide(true); }
+    else closeStory();
+  } else {
+    if (sv.sl > 0) { sv.sl--; showSlide(false); }
+    else if (sv.si > 0) { sv.si--; sv.sl = 0; showSlide(true); }
+    else { sv.sl = 0; showSlide(false); }
+  }
+}
+function storyTick(now) {
+  if ($("#sv").hidden) return;
+  const dt = now - sv.last; sv.last = now;
+  if (!sv.paused && !document.hidden) sv.elapsed += dt;
+  const bar = $("#sv").querySelectorAll(".sv__bars b")[sv.sl];
+  if (bar) bar.style.width = Math.min(100, (sv.elapsed / STORY_MS) * 100) + "%";
+  if (sv.elapsed >= STORY_MS) storyStep(1);
+  sv.raf = requestAnimationFrame(storyTick);
+}
+$("#sv").addEventListener("pointerdown", (e) => {
+  if (e.target.closest("a, .sv__close, .sv__arrow")) return;
+  sv.down = { x: e.clientX, y: e.clientY, t: performance.now(), target: e.target };
+  sv.paused = true;
+});
+$("#sv").addEventListener("pointerup", (e) => {
+  const d = sv.down; sv.down = null; sv.paused = false;
+  if (!d) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y, held = performance.now() - d.t;
+  if (dy > 90 && Math.abs(dy) > Math.abs(dx)) return closeStory();         // свайп вниз
+  if (Math.abs(dx) > 60) return storyStep(dx < 0 ? 1 : -1);                // свайп вбок
+  if (held < 250) {
+    const nav = d.target.closest("[data-sv]");
+    if (nav) storyStep(nav.dataset.sv === "prev" ? -1 : 1);
+    else if (e.target === $("#sv")) closeStory();                          // клик по фону
+  }
+});
+$("#sv").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-sv]");
+  if (!b) return;
+  if (b.dataset.sv === "close") closeStory();
+  else if (b.dataset.sv === "go") { closeStory(); }
+  else if (b.classList.contains("sv__arrow")) storyStep(b.dataset.sv === "prev" ? -1 : 1);
+});
+document.addEventListener("keydown", (e) => {
+  if ($("#sv").hidden) return;
+  if (e.key === "Escape") closeStory();
+  else if (e.key === "ArrowRight") storyStep(1);
+  else if (e.key === "ArrowLeft") storyStep(-1);
+});
+
 /* ---------- init ---------- */
-$("#logoName").textContent = STORE_NAME;
-$("#logoTag").textContent = STORE_TAGLINE;
-$("#footName").textContent = STORE_NAME;
+$("#logo").innerHTML = LOGO_HTML;
+$("#footLogo").innerHTML = LOGO_HTML;
 $("#footAddr").textContent = "📍 " + STORE_ADDRESS;
-$("#copyName").textContent = STORE_NAME;
 $("#year").textContent = new Date().getFullYear();
-if (!ORDER_ENDPOINT) $(".topbar").textContent = "Сайт работает в тестовом режиме — заказы пока не принимаются";
+if (!ORDER_ENDPOINT) $("#topbar").textContent = "Сайт работает в тестовом режиме — заказы пока не принимаются";
 document.title = `${STORE_NAME} — магазин косметики`;
 $("#catnavRow").innerHTML =
   CATEGORIES.map((c) => `<a href="#/catalog?cat=${c.id}" data-cat="${c.id}">${c.name}</a>`).join("") +
   `<a href="#/catalog?sale=1" class="sale">Скидки</a>`;
 $("#footCats").innerHTML = CATEGORIES.map((c) => `<a href="#/catalog?cat=${c.id}">${c.name}</a>`).join("");
-$("#burger").addEventListener("click", () => $("#catnav").scrollIntoView());
 lastPath = location.hash.split("?")[0];
 render();
