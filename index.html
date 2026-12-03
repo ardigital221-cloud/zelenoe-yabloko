@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Зелёное Яблоко — магазин косметики</title>
+  <meta name="description" content="Интернет-магазин косметики: уход за лицом, макияж, уход за телом и волосами. Доставка по Казахстану.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=4">
+</head>
+<body>
+  <div class="topbar">Бесплатная доставка по Казахстану от 15 000 ₸ · Подарок к каждому заказу</div>
+
+  <header class="header">
+    <div class="container header__row">
+      <button class="icon-btn burger" id="burger" aria-label="Меню">☰</button>
+      <a href="#/" class="logo"><span id="logoName"></span><small id="logoTag"></small></a>
+      <form class="search" id="searchForm" role="search">
+        <input type="search" id="searchInput" placeholder="Поиск: сыворотка, SPF, помада…" autocomplete="off">
+        <button type="submit" aria-label="Найти">⌕</button>
+      </form>
+      <nav class="header__actions">
+        <a href="#/favorites" class="icon-btn" aria-label="Избранное">♡<span class="badge" id="favCount" hidden></span></a>
+        <a href="#/cart" class="icon-btn" aria-label="Корзина">🛍<span class="badge" id="cartCount" hidden></span></a>
+      </nav>
+    </div>
+    <nav class="catnav" id="catnav"><div class="container catnav__row" id="catnavRow"></div></nav>
+  </header>
+
+  <main id="app" class="container"></main>
+
+  <footer class="footer">
+    <div class="container footer__grid">
+      <div>
+        <div class="logo logo--footer"><span id="footName"></span></div>
+        <p class="muted">Оригинальная косметика с доставкой по Казахстану.</p>
+        <p class="muted" id="footAddr"></p>
+      </div>
+      <div>
+        <h4>Покупателям</h4>
+        <a href="#/info/delivery">Доставка и оплата</a>
+        <a href="#/info/returns">Возврат</a>
+        <a href="#/info/contacts">Контакты</a>
+      </div>
+      <div>
+        <h4>Каталог</h4>
+        <div id="footCats"></div>
+      </div>
+      <div>
+        <h4>Подписка</h4>
+        <p class="muted">Скидка 10% на первый заказ за подписку.</p>
+        <form class="subscribe" id="subscribeForm">
+          <input type="email" placeholder="E-mail" required>
+          <button class="btn btn--small">OK</button>
+        </form>
+      </div>
+    </div>
+    <div class="container footer__bottom muted">© <span id="year"></span> <span id="copyName"></span>. Демо-версия сайта.</div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js?v=4"></script>
+  <script src="products.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+</body>
+</html>
