@@ -165,6 +165,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); }
 
 /* ---------- product grid ---------- */
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.grid--auto { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .card { position: relative; background: var(--surface); border-radius: var(--radius); padding: 10px 10px 16px; display: flex; flex-direction: column; transition: box-shadow .25s, transform .25s; }
 .card:hover { box-shadow: var(--shadow); transform: translateY(-3px); }
 .card__img { position: relative; display: block; border-radius: 14px; aspect-ratio: 1; overflow: hidden; margin-bottom: 12px; background: #eef0e8; }
@@ -305,6 +306,9 @@ h2 { font-size: clamp(24px, 3vw, 32px); }
   .reveal { opacity: 1; transform: none; }
 }
 
+/* ---------- нижнее меню (телефон) ---------- */
+.tabbar { display: none; }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1024px) {
   .grid { grid-template-columns: repeat(3, 1fr); }
@@ -349,4 +353,29 @@ h2 { font-size: clamp(24px, 3vw, 32px); }
   .cart__item .card__img { width: 72px; }
   .cart__item > :last-child { grid-column: 2; }
   .footer__grid { grid-template-columns: 1fr; }
+
+  /* шапка: только логотип + поиск, не липнет — навигация уходит вниз */
+  .topbar { font-size: 12px; padding: 6px 12px; }
+  .hide-sm { display: none; }
+  .header { position: relative; }
+  .header__row { padding-top: 10px; padding-bottom: 10px; }
+  .header__actions { display: none; }
+  .search input { padding: 10px 16px; font-size: 16px; }
+  .catnav a { padding: 8px 0; }
+  .grid--auto { grid-template-columns: repeat(2, 1fr); }
+  .crumbs { margin-top: 16px; }
+  h1 { font-size: 26px; }
+  .btn { min-height: 44px; }
+  input, select, textarea { font-size: 16px; }
+  .footer { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .toast { left: 16px; right: 16px; max-width: none; bottom: calc(76px + env(safe-area-inset-bottom)); border-radius: 16px; transform: translateY(140%); }
+  .toast.show { transform: none; }
+
+  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 90;
+    background: rgba(47,47,47,.97); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.08); }
+  .tabbar a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; color: #bdbdbd; font-size: 10.5px; font-weight: 600; -webkit-tap-highlight-color: transparent; }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tabbar a.active { color: var(--lime); }
+  .tabbar .badge { top: -2px; right: calc(50% - 22px); font-style: normal; }
 }

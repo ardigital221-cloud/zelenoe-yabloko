@@ -90,12 +90,18 @@ function updateBadges() {
   cc.textContent = count; cc.hidden = !count;
   fc.textContent = favs.length; fc.hidden = !favs.length;
   $("#profileOk").hidden = !hasProfile();
+  document.querySelectorAll("[data-badge]").forEach((b) => {
+    const k = b.dataset.badge;
+    if (k === "profile") { b.hidden = !hasProfile(); return; }
+    const n = k === "cart" ? count : favs.length;
+    b.textContent = n; b.hidden = !n;
+  });
 }
 function addToCart(id, qty = 1) {
   cart[id] = (cart[id] || 0) + qty;
   store.set("cart", cart);
   updateBadges();
-  const b = $("#cartCount"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+  document.querySelectorAll('#cartCount, [data-badge="cart"]').forEach((b) => { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); });
   toast(`Добавлено в корзину: ${byId(id).name}`);
 }
 function toggleFav(id) {
@@ -217,7 +223,7 @@ function pageCatalog(params) {
           <option value="new">Новинки</option>
         </select>
       </div>
-      ${list.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${list.map(card).join("")}</div>`
+      ${list.length ? `<div class="grid grid--auto">${list.map(card).join("")}</div>`
         : `<div class="empty"><h3>Ничего не нашлось</h3><p class="muted">Попробуйте изменить запрос или сбросить фильтры.</p><button class="btn" data-reset>Сбросить</button></div>`}
     </div>
   </div>`;
@@ -565,6 +571,7 @@ function render() {
   $("#searchInput").value = page === "catalog" ? params.get("q") || "" : "";
   if (page === "product") viewer3d.start(); else cancelAnimationFrame(viewer3d.raf);
   observeReveal();
+  document.querySelectorAll("#tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tabRoute.split(" ").includes(page || "")));
   document.querySelectorAll("#catnavRow a").forEach((a) => a.classList.toggle("active", page === "catalog" && a.dataset.cat === (params.get("cat") || "") && !params.get("sale") && a.dataset.cat !== undefined));
   updateBadges();
 }
@@ -824,7 +831,7 @@ $("#logo").innerHTML = LOGO_HTML;
 $("#footLogo").innerHTML = LOGO_HTML;
 $("#footAddr").textContent = "📍 " + STORE_ADDRESS;
 $("#year").textContent = new Date().getFullYear();
-if (!ORDER_ENDPOINT) $("#topbar").textContent = "Сайт работает в тестовом режиме — заказы пока не принимаются";
+if (!ORDER_ENDPOINT) $("#topbar").innerHTML = 'Тестовый режим<span class="hide-sm"> — заказы пока не принимаются</span>';
 document.title = `${STORE_NAME} — магазин косметики`;
 $("#catnavRow").innerHTML =
   CATEGORIES.map((c) => `<a href="#/catalog?cat=${c.id}" data-cat="${c.id}">${c.name}</a>`).join("") +
