@@ -16,9 +16,22 @@ let cart = store.get("cart", {});      // { id: qty }
 let favs = store.get("favs", []);      // [id]
 
 /* ---------- images & logo ---------- */
-function img(id, w, alt = "", cls = "", eager = false) {
-  return `<img src="${photo(id, w)}" srcset="${photo(id, w)} 1x, ${photo(id, w * 2)} 2x" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+const IMG_W = [160, 240, 320, 480, 640, 800, 1000, 1200];
+const SIZES = {
+  card: "(max-width: 760px) 46vw, (max-width: 1024px) 31vw, 280px",
+  cat: "(max-width: 1024px) 31vw, 190px",
+  promo: "(max-width: 760px) 92vw, (max-width: 1024px) 46vw, 460px",
+  viewer: "(max-width: 760px) 72vw, 440px",
+  story: "78px", thumb: "72px", cart: "96px", avatar: "34px",
+};
+// img(id, тип размера, alt, класс, грузить сразу)
+function img(id, size, alt = "", cls = "", eager = false) {
+  const sizes = SIZES[size] || size;
+  const srcset = IMG_W.map((w) => `${photo(id, w)} ${w}w`).join(", ");
+  return `<img src="${photo(id, 480)}" srcset="${srcset}" sizes="${sizes}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
 }
+// второе фото по наведению нужно только там, где есть мышь
+const CAN_HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;
 const APPLE_PATHS = `<path class="apple-body" d="M32 24C26 18 9 16 7 32 5 47 15 66 24 66c4 0 5-2 8-2s4 2 8 2c9 0 19-19 17-34-2-16-19-14-25-8z"/><path d="M32 24c0-7 2-12 6-15"/><path d="M37 14c3-7 11-9 17-7-3 8-11 10-17 7z"/>`;
 const LOGO_HTML = `<svg class="logo__apple" viewBox="0 0 64 72" aria-hidden="true">${APPLE_PATHS}</svg><span class="logo__text"><span class="logo__name">${STORE_NAME}</span><span class="logo__sub">BEAUTY</span></span>`;
 
@@ -45,7 +58,7 @@ function card(p) {
   return `<article class="card reveal">
     ${tagsHtml(p)}
     <button class="fav ${fav ? "on" : ""}" data-fav="${p.id}" aria-label="В избранное">${fav ? "♥" : "♡"}</button>
-    <a href="#/product/${p.id}" class="card__img">${img(p.img, 400, p.name)}${p.alt ? img(p.alt, 400, "", "alt") : ""}</a>
+    <a href="#/product/${p.id}" class="card__img">${img(p.img, "card", p.name)}${p.alt && CAN_HOVER ? img(p.alt, "card", "", "alt") : ""}</a>
     <div class="card__brand">${esc(p.brand)}</div>
     <a href="#/product/${p.id}" class="card__name">${esc(p.name)}</a>
     <div class="card__vol">${esc(p.volume)}</div>
@@ -90,7 +103,7 @@ function pageHome() {
   return `
   <section class="stories" aria-label="Истории">${STORIES.map((st, i) => `
     <button class="story ${seen.includes(st.id) ? "seen" : ""}" data-story="${i}">
-      <span class="story__ring">${img(st.cover, 160, "")}</span>${esc(st.title)}
+      <span class="story__ring">${img(st.cover, "story", "")}</span>${esc(st.title)}
     </button>`).join("")}
   </section>
 
@@ -103,8 +116,8 @@ function pageHome() {
       <div class="hero__art" aria-hidden="true"><svg viewBox="-6 -6 76 84">${APPLE_PATHS}<g class="dots"><circle cx="60" cy="40" r="2"/><circle cx="2" cy="12" r="1.6"/><circle cx="56" cy="70" r="1.4"/></g></svg></div>
     </div>
     <div class="hero__side">
-      <a href="#/catalog?sale=1" class="promo">${img(PH.makeupFlat, 700, "", "", true)}<em>до −25%</em><b>Скидки на хиты</b><span>уход и макияж</span></a>
-      <a href="#/catalog?cat=korea" class="promo">${img(PH.avocadoMask, 700, "", "", true)}<em>K-beauty</em><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
+      <a href="#/catalog?sale=1" class="promo">${img(PH.makeupFlat, "promo", "", "", true)}<em>до −25%</em><b>Скидки на хиты</b><span>уход и макияж</span></a>
+      <a href="#/catalog?cat=korea" class="promo">${img(PH.avocadoMask, "promo", "")}<em>K-beauty</em><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
     </div>
   </section>
 
@@ -116,7 +129,7 @@ function pageHome() {
 
   <section class="section">
     <div class="section__head"><h2>Категории</h2><a class="link" href="#/catalog">Весь каталог →</a></div>
-    <div class="cats">${CATEGORIES.map((c) => `<a class="cat reveal" href="#/catalog?cat=${c.id}">${img(c.img, 400, "")}<b>${c.name}</b></a>`).join("")}</div>
+    <div class="cats">${CATEGORIES.map((c) => `<a class="cat reveal" href="#/catalog?cat=${c.id}">${img(c.img, "cat", "")}<b>${c.name}</b></a>`).join("")}</div>
   </section>
 
   <section class="section">
@@ -210,13 +223,13 @@ function pageProduct(id) {
       <div class="viewer" id="viewer" aria-label="Фото товара, можно повернуть">
         <span class="viewer__badge">3D-просмотр</span>
         <div class="viewer__stage"><div class="viewer__turn" id="turn">
-          <div class="viewer__face">${img(p.img, 900, p.name, "", true)}</div>
-          <div class="viewer__face viewer__face--back">${img(p.img, 900, "", "", true)}</div>
+          <div class="viewer__face">${img(p.img, "viewer", p.name, "", true)}</div>
+          <div class="viewer__face viewer__face--back">${img(p.img, "viewer", "", "", true)}</div>
         </div></div>
         <div class="viewer__floor"></div>
         <div class="viewer__bar"><span class="viewer__hint">↔ Потяните, чтобы повернуть</span><button class="viewer__spin" data-spin>⟳ 360°</button></div>
       </div>
-      ${shots.length > 1 ? `<div class="thumbs">${shots.map((sh, i) => `<button class="${i ? "" : "on"}" data-shot="${sh}" aria-label="Фото ${i + 1}">${img(sh, 160, "")}</button>`).join("")}</div>` : ""}
+      ${shots.length > 1 ? `<div class="thumbs">${shots.map((sh, i) => `<button class="${i ? "" : "on"}" data-shot="${sh}" aria-label="Фото ${i + 1}">${img(sh, "thumb", "")}</button>`).join("")}</div>` : ""}
     </div>
     <div>
       <div class="pdp__brand">${esc(p.brand)}</div>
@@ -334,7 +347,7 @@ function pageCart() {
   <div class="cart">
     <div>${t.items.map(({ p, qty }) => `
       <div class="cart__item">
-        <a href="#/product/${p.id}" class="card__img">${img(p.img, 200, p.name)}</a>
+        <a href="#/product/${p.id}" class="card__img">${img(p.img, "cart", p.name)}</a>
         <div>
           <div class="card__brand">${esc(p.brand)}</div>
           <a href="#/product/${p.id}">${esc(p.name)}</a>
@@ -484,7 +497,7 @@ document.addEventListener("click", (e) => {
   }
   else if (t.dataset.shot) {
     document.querySelectorAll(".thumbs button").forEach((b) => b.classList.toggle("on", b === t));
-    document.querySelectorAll(".viewer__face img").forEach((im) => { im.src = photo(t.dataset.shot, 900); im.srcset = `${photo(t.dataset.shot, 900)} 1x, ${photo(t.dataset.shot, 1800)} 2x`; });
+    document.querySelectorAll(".viewer__face img").forEach((im) => { im.src = photo(t.dataset.shot, 480); im.srcset = IMG_W.map((w) => `${photo(t.dataset.shot, w)} ${w}w`).join(", "); });
     viewer3d.spin360();
   }
   else if (t.dataset.add) { addToCart(Number(t.dataset.add)); t.textContent = "В корзине ✓"; t.classList.add("added"); }
@@ -578,6 +591,7 @@ function observeReveal() {
 }
 
 /* ---------- истории ---------- */
+const storyW = () => IMG_W.find((w) => w >= Math.min(420, innerWidth) * Math.min(devicePixelRatio || 1, 2)) || 1000;
 const STORY_MS = 5000;
 const sv = { si: 0, sl: 0, t: 0, elapsed: 0, paused: false, raf: 0, down: null };
 function openStory(si) {
@@ -612,18 +626,18 @@ function showSlide(newStory) {
       <div class="sv__frame swap" role="dialog" aria-modal="true" aria-label="История: ${esc(st.title)}">
         <div class="sv__media"></div>
         <div class="sv__bars">${st.slides.map(() => "<i><b></b></i>").join("")}</div>
-        <div class="sv__head">${img(st.cover, 80, "")}<span>${esc(st.title)}</span><button class="sv__close" data-sv="close" aria-label="Закрыть">✕</button></div>
+        <div class="sv__head">${img(st.cover, "avatar", "")}<span>${esc(st.title)}</span><button class="sv__close" data-sv="close" aria-label="Закрыть">✕</button></div>
         <button class="sv__nav sv__nav--prev" data-sv="prev" aria-label="Предыдущий слайд"></button>
         <button class="sv__nav sv__nav--next" data-sv="next" aria-label="Следующий слайд"></button>
         <div class="sv__text"></div>
       </div>
       <button class="sv__arrow sv__arrow--next" data-sv="next" aria-label="Вперёд">›</button>`;
   }
-  el.querySelector(".sv__media").innerHTML = `<img src="${photo(s.img, 900)}" alt="">`;
+  el.querySelector(".sv__media").innerHTML = `<img src="${photo(s.img, storyW())}" alt="">`;
   el.querySelector(".sv__text").innerHTML = `<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p>${s.cta ? `<a class="btn btn--lime" href="${s.cta.href}" data-sv="go">${esc(s.cta.label)} →</a>` : ""}`;
   el.querySelectorAll(".sv__bars b").forEach((b, i) => (b.style.width = i < sv.sl ? "100%" : "0%"));
   const next = st.slides[sv.sl + 1] || (STORIES[sv.si + 1] && STORIES[sv.si + 1].slides[0]);
-  if (next) new Image().src = photo(next.img, 900);
+  if (next) new Image().src = photo(next.img, storyW());
 }
 function storyStep(dir) {
   const st = STORIES[sv.si];

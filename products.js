@@ -4,7 +4,7 @@ const STORE_NAME = "Зелёное Яблоко";
 const STORE_TAGLINE = "beauty";
 const STORE_ADDRESS = "г. Павлодар, ул. Сатпаева, 37";
 
-const photo = (id, w = 800) => `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
+const photo = (id, w = 800) => `https://images.unsplash.com/photo-${id}?w=${w}&q=70&auto=format&fit=crop`;
 
 const PH = {
   serumOrange: "1713768704571-6aeb0d0e5105", serumAmber: "1781344116880-029945a42b75", serumClear: "1710410815589-dd83514104d0",

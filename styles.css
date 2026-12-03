@@ -14,7 +14,7 @@
   --radius: 18px;
   --shadow: 0 10px 30px rgba(30, 35, 20, .10);
   --head: "Montserrat", system-ui, sans-serif;
-  --sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -148,7 +148,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); }
 .perk b { display: block; }
 
 /* ---------- sections ---------- */
-.section { margin: 56px 0; }
+.section { margin: 56px 0; content-visibility: auto; contain-intrinsic-size: auto 700px; }
 .section__head { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 22px; }
 .section__head h2 { margin: 0; }
 .link { color: var(--accent); font-weight: 700; white-space: nowrap; }
