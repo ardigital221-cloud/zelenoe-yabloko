@@ -46,7 +46,7 @@ const SIZES = {
 function img(id, size, alt = "", cls = "", eager = false) {
   const sizes = SIZES[size] || size;
   const srcset = IMG_W.map((w) => `${photo(id, w)} ${w}w`).join(", ");
-  return `<img src="${photo(id, 480)}" srcset="${srcset}" sizes="${sizes}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+  return `<img src="${photo(id, 480)}" srcset="${srcset}" sizes="${sizes}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ""} ${eager === true ? 'fetchpriority="high"' : eager ? 'loading="eager"' : 'loading="lazy"'} decoding="async">`;
 }
 // второе фото по наведению нужно только там, где есть мышь
 const CAN_HOVER = matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -128,7 +128,7 @@ function pageHome() {
   return `
   <section class="stories" aria-label="Истории">${STORIES.map((st, i) => `
     <button class="story ${seen.includes(st.id) ? "seen" : ""}" data-story="${i}">
-      <span class="story__ring">${img(st.cover, "story", "")}</span>${esc(st.title)}
+      <span class="story__ring">${img(st.cover, "story", "", "", "now")}</span>${esc(st.title)}
     </button>`).join("")}
   </section>
 
@@ -142,7 +142,7 @@ function pageHome() {
     </div>
     <div class="hero__side">
       <a href="#/catalog?sale=1" class="promo">${img(PH.makeupFlat, "promo", "", "", true)}<em>до −25%</em><b>Скидки на хиты</b><span>уход и макияж</span></a>
-      <a href="#/catalog?cat=korea" class="promo">${img(PH.avocadoMask, "promo", "")}<em>K-beauty</em><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
+      <a href="#/catalog?cat=korea" class="promo">${img(PH.avocadoMask, "promo", "", "", "now")}<em>K-beauty</em><b>Корейская косметика</b><span>маски, эссенции, патчи</span></a>
     </div>
   </section>
 
