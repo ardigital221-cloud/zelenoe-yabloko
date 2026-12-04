@@ -127,7 +127,7 @@ function pageHome() {
   const seen = store.get("seenStories", []);
   return `
   <section class="stories" aria-label="Истории">${STORIES.map((st, i) => `
-    <button class="story ${seen.includes(st.id) ? "seen" : ""}" data-story="${i}">
+    <button class="story story--${st.id} ${seen.includes(st.id) ? "seen" : ""}" data-story="${i}">
       <span class="story__ring">${img(st.cover, "story", "", "", "now")}</span>${esc(st.title)}
     </button>`).join("")}
   </section>
