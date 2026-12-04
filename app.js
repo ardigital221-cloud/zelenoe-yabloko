@@ -537,7 +537,7 @@ const INFO = {
   contacts: ["Контакты", `<p>Адрес магазина: <b>${STORE_ADDRESS}</b></p><p>Телефон будет добавлен.</p><p>График работы службы поддержки: ежедневно с 10:00 до 21:00.</p>`],
 };
 function pageInfo(key) {
-  const i = INFO[key];
+  const i = Object.prototype.hasOwnProperty.call(INFO, key) ? INFO[key] : null;
   if (!i) return pageNotFound();
   return `<div class="crumbs"><a href="#/">Главная</a> / ${i[0]}</div><div class="info"><h1>${i[0]}</h1>${i[1]}</div>`;
 }
@@ -827,6 +827,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- init ---------- */
+// защита от встраивания сайта в чужую страницу (clickjacking)
+if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch (e) { document.documentElement.hidden = true; } }
 $("#logo").innerHTML = LOGO_HTML;
 $("#footLogo").innerHTML = LOGO_HTML;
 $("#footAddr").textContent = "📍 " + STORE_ADDRESS;
